@@ -328,6 +328,13 @@ SEED_ROWS: dict[str, list[dict[str, Any]]] = {
   '负责人': '专项经费样例3',
   '生效版本': '专项经费样例3',
   '备注说明': '专项经费样例3'}],
+    # 代办拨款核拨链路的运行期模块；示例情景由业务接口按需载入。
+    "proxy_voucher": [],
+    "funding_request": [],
+    "funding_round": [],
+    "allocation_receipt": [],
+    "review_approval": [],
+    "procurement": [],
     "audit": [{'id': 1,
   'status': '草稿',
   'pending': True,

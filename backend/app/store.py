@@ -1,5 +1,6 @@
 """Durable module records; a write transaction holds its snapshot through validation."""
 
+from collections.abc import Iterable
 from contextlib import closing, contextmanager
 from contextvars import ContextVar
 import json
@@ -45,6 +46,34 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    @contextmanager
+    def multi_edit(self, module_names: Iterable[str]):
+        """在同一个 SQLite 写事务中快照并持久化多个模块。
+
+        跨模块核拨需要同时改轮次、申请、凭证、评审、资金和收据，
+        不能让任一中间步骤单独提交。调用方直接修改返回的
+        ``{module: rows}`` 快照即可，退出上下文时统一写回。
+        """
+        names = list(dict.fromkeys(module_names))
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            for name in names:
+                db.execute(
+                    "INSERT OR IGNORE INTO modules(name, records) VALUES (?, '[]')",
+                    (name,),
+                )
+            snapshots = {name: self.read(db, name) for name in names}
+            token = self.active.set(("__multi__", db, snapshots))
+            try:
+                yield snapshots
+                for name, records in snapshots.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
+            finally:
+                self.active.reset(token)
+
     @staticmethod
     def read(db, module):
         row = db.execute(
@@ -58,8 +87,10 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, scope, records = active
+            if scope == "__multi__":
+                return records[module] if module in records else self.read(db, module)
+            return records if module == scope else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 

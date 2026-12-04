@@ -20,7 +20,7 @@
       </thead>
       <tbody>
         <tr v-for="row in moduleRows" :key="row.name">
-          <td>{{ row.name }}</td>
+          <td>{{ moduleLabel(row.name) }}</td>
           <td>{{ row.created }}</td>
           <td>{{ row.pending }}</td>
           <td>{{ row.abnormal }}</td>
@@ -34,6 +34,20 @@
 import { onMounted, ref } from 'vue'
 
 import { fetchJson } from '@/api/client'
+import { MODULE_BY_KEY } from '@/data/modules'
+
+const CONTROL_MODULE_LABELS: Record<string, string> = {
+  proxy_voucher: '代办拨款凭证',
+  procurement: '采购记录',
+  funding_round: '拨付轮次',
+  funding_request: '核拨待办',
+  allocation_receipt: '核拨凭证',
+  review_approval: '本单评审同意',
+}
+
+function moduleLabel(name: string): string {
+  return MODULE_BY_KEY.get(name)?.name ?? CONTROL_MODULE_LABELS[name] ?? name
+}
 
 type Overview = {
   cards: { label: string; value: number }[]

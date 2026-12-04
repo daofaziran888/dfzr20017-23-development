@@ -118,10 +118,7 @@ const createValues = ref<Record<string, string>>({})
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
-  {
-    label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
-  },
+  { label: meta.metrics[2], value: rows.value.filter((row) => row.status === meta.statuses[2]).length },
 ])
 const statusSummary = computed(() =>
   meta.statuses.map((status) => ({

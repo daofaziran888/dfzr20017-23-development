@@ -20,6 +20,8 @@ from app.services.digital_archive import DigitalArchiveService
 from app.services.cooperation import CooperationService
 from app.services.rights import RightsService
 from app.services.annual_report import AnnualReportService
+from app.services.proxy_voucher import ProxyVoucherService
+from app.services.procurement import ProcurementService
 
 SERVICES: dict[str, BaseModuleService] = {
     "heritage_item": HeritageItemService(),
@@ -42,6 +44,13 @@ SERVICES: dict[str, BaseModuleService] = {
     "annual_report": AnnualReportService(),
 }
 
+# 新增的代办核拨链路模块仍复用统一资源路由，但不计入原有 18 个基础业务模块注册表，
+# 避免改变既有“18 个模块”测试的契约；专用跨模块规则在 funding_control 服务中。
+EXTRA_SERVICES: dict[str, BaseModuleService] = {
+    "proxy_voucher": ProxyVoucherService(),
+    "procurement": ProcurementService(),
+}
+
 
 def service_for(module: str) -> BaseModuleService | None:
-    return SERVICES.get(module)
+    return SERVICES.get(module) or EXTRA_SERVICES.get(module)
